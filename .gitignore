@@ -1,0 +1,8 @@
+node_modules/
+*.shot.png
+__pycache__/
+.env*
+katalog/it/
+katalog/dz/
+katalog/A.json
+*.log

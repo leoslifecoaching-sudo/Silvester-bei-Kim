@@ -1,0 +1,24 @@
+const ROOT=require('path').join(__dirname,'..');const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),{PeerServer}=require('peer');
+(async()=>{PeerServer({port:9100,host:'0.0.0.0',path:'/'});http.createServer((q,r)=>{const f=ROOT+q.url.split('?')[0].replace(/\/$/,'/index.html');fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':f.endsWith('html')?'text/html':f.endsWith('js')?'text/javascript':'application/octet-stream'});r.end(d)})}).listen(9200,'0.0.0.0');
+const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required','--disable-features=WebRtcHideLocalIpsWithMdns']}),er=[],bad=[];
+const mk=async(v,url)=>{const c=await b.newContext({viewport:v});await c.addInitScript(()=>{window.PEER_OPT={host:'localhost',port:9100,path:'/',config:{iceServers:[]}};HTMLMediaElement.prototype.play=function(){this.onplaying&&this.onplaying();return Promise.resolve()}});
+ await c.route(/itunes\.apple|youtube/,r=>{const u=new URL(r.request().url());if(u.host.includes('youtube'))return r.fulfill({contentType:'text/javascript',body:'window.YT={Player:function(e,o){this.loadVideoById=()=>o.events.onStateChange({data:1});this.playVideo=()=>{};this.pauseVideo=()=>{};setTimeout(o.events.onReady,10)}};onYouTubeIframeAPIReady()'});r.fulfill({contentType:'text/javascript',body:u.searchParams.get('callback')+'('+JSON.stringify({results:[1,2,3,4].map(i=>({trackName:'Hit '+i+u.searchParams.get('term'),artistName:'ABBA',releaseDate:'197'+i+'-01-01',previewUrl:'https://x/'+i,trackViewUrl:'https://y'}))})+')'})});
+ const p=await c.newPage();p.setDefaultTimeout(12000);p.on('pageerror',e=>er.push(e.message));await p.goto(url);return p};
+const H=await mk({width:390,height:844},'http://localhost:9200/hit/');const st=()=>H.evaluate(()=>JSON.parse(localStorage['hj.host']));const c=a=>H.click(`[data-a=${a}]:not([disabled])`);
+await H.waitForTimeout(1200);const code=(await st()).code,U='http://localhost:9200/hit/#'+code;const g=[];for(const n of ['Leo','Mia','Mia']){const p=await mk({width:360,height:740},U);await p.fill('#nm',n);await p.click('[data-a=join]');await p.waitForSelector('text=Du bist dabei');g.push(p)}
+await H.fill('#add','Oma');await c('addp');await H.screenshot({path:'a.shot.png',fullPage:true});
+await H.click('[data-k=rounds][data-v="5"]');await c('start');const songs=[],exp=[0,0,0,0];
+for(let n=1;n<=5;n++){let s=await st();songs.push(s.cur.t+s.cur.a);if((await H.locator('#app').innerText()).includes(s.cur.t))bad.push('leck');
+ for(let i=0;i<3;i++){const p=g[i];await p.waitForSelector('#g0');await p.fill('#g0',String(s.cur.y-i));if(n==1&&i==1)await p.screenshot({path:'b.shot.png'});if(!i){await p.fill('#g1',s.cur.a);await p.fill('#g2',s.cur.t)}exp[i]+=5-i+(i?0:4);await p.click('[data-a=tip]');await p.waitForSelector('text=Tipp ist drin')}
+ if(n==2){await g[1].reload();await g[1].waitForSelector('text=Tipp ist drin')}
+ if(n==3){await H.reload();await H.waitForTimeout(1500);for(const p of g)await p.waitForTimeout(1500)}
+ await H.click('[data-a=loc]');await H.fill('#g0',String(s.cur.y));await c('tip');exp[3]+=5;await H.waitForSelector('text=4 von 4');if(n==1)await H.screenshot({path:'c.shot.png',fullPage:true});
+ await c('reveal');if(n==1){await H.screenshot({path:'d.shot.png',fullPage:true})}await c('next');if(n==1){await c('undo');await c('next');songs.push((await st()).cur.t+'x');songs.pop()}}
+const e=await st();const pts=e.P.map(p=>p.pts);if(pts+''!==exp+'')bad.push([pts,exp]);await g[0].waitForSelector('text=Gewonnen',{timeout:20000});await g[0].screenshot({path:'e.shot.png'});if(e.games.length!==1)bad.push('games');
+if(new Set(songs).size!==5||new Set(e.seen).size!==e.seen.length)bad.push('doppelt');
+await H.click('nav [data-v=musik]');await H.fill('#wish','ABBA');await c('wish');await H.waitForSelector('[data-a=unmix]');await c('unmix');await H.fill('#wish','90er Schlager');await c('wish');const w=await st();if(w.gen+''!=='s'||w.dec+''!=='1990')bad.push('wish');
+await H.fill('#imp','ABBA - Hit 1ABBA Hit 1\nquatsch');await c('imp');await H.waitForSelector('text=Fertig');console.log(await H.locator('#im').innerText());
+/* alles durchspielen: nie doppelt */
+await H.click('[data-k=gen][data-v=""]');await H.click('[data-k=dec][data-v=""]');await H.click('nav [data-v=spiel]');await c('start');const tot=JSON.parse(fs.readFileSync(ROOT+'/hit/songs.json')).length;for(let i=0;i<Math.min(tot-10,205);i++)await H.evaluate(()=>document.querySelector('[data-a=swap]').click());const z=await st();if(new Set(z.seen).size!==z.seen.length)bad.push('dup');
+for(const t of ['spiel','punkte','musik','ranking','regeln']){await H.setViewportSize({width:360,height:700});await H.click(`nav [data-v=${t}]`);const x=await H.evaluate(()=>document.documentElement.scrollWidth);if(x>360)bad.push(t+x)}
+console.log({bad,er,pts,seen:z.seen.length,rtc:true});await b.close();process.exit()})().catch(e=>{console.log(e);process.exit(1)})
